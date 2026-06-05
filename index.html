@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎂 生日快乐，姐姐！</title>
+<style>
+  :root {
+    --gold: #f0d78c;
+    --gold-bright: #ffdd57;
+    --deep-blue: #0a0a2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Georgia', 'Noto Serif SC', 'STSong', 'SimSun', serif;
+    background: var(--deep-blue);
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ============ Layer 1: Background ============ */
+  #bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    transition: opacity 2s ease;
+  }
+  #bg-layer img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.35;
+  }
+  #bg-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse at center, transparent 30%, rgba(5,5,30,0.7) 70%, rgba(2,2,15,0.9) 100%);
+    pointer-events: none;
+  }
+
+  /* ============ Layer 2: Three.js Canvas ============ */
+  #three-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* ============ Layer 3: Main Content ============ */
+  #main-content {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* Countdown */
+  #countdown-section {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  #countdown-label {
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.3em;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+  #countdown {
+    display: flex;
+    gap: clamp(0.5rem, 1.5vw, 1.5rem);
+    justify-content: center;
+  }
+  .countdown-item {
+    text-align: center;
+    min-width: clamp(50px, 10vw, 90px);
+  }
+  .countdown-num {
+    font-size: clamp(2rem, 6vw, 5rem);
+    font-weight: bold;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(240,215,140,0.5), 0 0 60px rgba(240,215,140,0.3);
+    line-height: 1;
+    transition: transform 0.3s ease;
+  }
+  .countdown-num.pulse {
+    animation: numPulse 1s ease;
+  }
+  @keyframes numPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  .countdown-label-small {
+    font-size: clamp(0.6rem, 1.2vw, 0.85rem);
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.15em;
+    margin-top: 0.3rem;
+  }
+
+  /* Birthday greeting */
+  #birthday-greeting {
+    text-align: center;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+  }
+  #birthday-greeting.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #greeting-main {
+    font-size: clamp(2rem, 7vw, 6rem);
+    font-weight: bold;
+    background: linear-gradient(135deg, #ffdd57, #ff8c42, #ff6b9d, #c44dff);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradientShift 4s ease infinite;
+    text-shadow: none;
+    line-height: 1.3;
+  }
+  @keyframes gradientShift {
+    0%, 100% { background-position: 0% 50%; }
+    25% { background-position: 100% 0%; }
+    50% { background-position: 100% 100%; }
+    75% { background-position: 0% 100%; }
+  }
+  #greeting-sub {
+    font-size: clamp(1rem, 3vw, 1.8rem);
+    color: rgba(255,255,255,0.7);
+    margin-top: 0.8rem;
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 20px rgba(255,255,255,0.3);
+  }
+  .sparkle {
+    position: absolute;
+    pointer-events: none;
+    animation: sparkleFloat 2s ease-out forwards;
+    font-size: 1.5rem;
+  }
+  @keyframes sparkleFloat {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
+  }
+
+  /* ============ Layer 4: Fireworks Canvas ============ */
+  #fireworks-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  /* ============ Layer 5: Barrage ============ */
+  #barrage-container {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .barrage-item {
+    position: absolute;
+    white-space: nowrap;
+    font-size: clamp(0.8rem, 1.8vw, 1.3rem);
+    color: rgba(255,255,255,0.7);
+    text-shadow: 0 0 10px rgba(255,215,100,0.5), 0 0 20px rgba(255,180,50,0.3);
+    animation: barrageFly linear forwards;
+    pointer-events: none;
+  }
+  @keyframes barrageFly {
+    from { transform: translateX(105vw); }
+    to   { transform: translateX(-100%); }
+  }
+
+  /* ============ NetEase Music Player ============ */
+  #netease-player-wrap {
+    position: fixed;
+    bottom: 5.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 0 40px rgba(240,215,140,0.08);
+    transition: all 0.5s ease;
+    pointer-events: auto;
+  }
+  #netease-player-wrap:hover {
+    border-color: rgba(240,215,140,0.4);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 0 50px rgba(240,215,140,0.2);
+  }
+  #netease-player-wrap iframe {
+    display: block;
+  }
+
+  /* ============ APOD Info ============ */
+  #apod-info {
+    position: fixed;
+    bottom: 2rem;
+    left: 2rem;
+    z-index: 10;
+    color: rgba(255,255,255,0.4);
+    font-size: 0.7rem;
+    max-width: 280px;
+    line-height: 1.5;
+    pointer-events: auto;
+    transition: opacity 2s ease;
+  }
+  #apod-info a {
+    color: rgba(255,255,255,0.5);
+    text-decoration: none;
+  }
+
+  /* ============ Hint ============ */
+  #click-hint {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    color: rgba(255,255,255,0.4);
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    animation: hintFade 3s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes hintFade {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.8; }
+  }
+
+  /* ============ Responsive ============ */
+  @media (max-width: 600px) {
+    #click-hint {
+      bottom: 1.2rem;
+      font-size: 0.7rem;
+    }
+    #apod-info {
+      bottom: 1rem;
+      left: 1rem;
+      font-size: 0.6rem;
+      max-width: 180px;
+    }
+    #netease-player-wrap {
+      bottom: 4rem;
+      transform: translateX(-50%) scale(0.75);
+      transform-origin: center bottom;
+    }
+
+  }
+</style>
+</head>
+<body>
+
+<!-- Layer 1: Background Image -->
+<div id="bg-layer"></div>
+<div id="bg-overlay"></div>
+
+<!-- Layer 2: Three.js Starfield -->
+<canvas id="three-canvas"></canvas>
+
+<!-- Layer 3: Main Content -->
+<div id="main-content">
+  <div id="countdown-section">
+    <div id="countdown-label">✨ 距离姐姐的生日还有 ✨</div>
+    <div id="countdown">
+      <div class="countdown-item">
+        <div class="countdown-num" id="cd-days">00</div>
+        <div class="countdown-label-small">天</div>
+      </div>
+      <div class="countdown-item">
+        <div class="countdown-num" id="cd-hours">00</div>
+        <div class="countdown-label-small">时</div>
+      </div>
+      <div class="countdown-item">
+        <div class="countdown-num" id="cd-minutes">00</div>
+        <div class="countdown-label-small">分</div>
+      </div>
+      <div class="countdown-item">
+        <div class="countdown-num" id="cd-seconds">00</div>
+        <div class="countdown-label-small">秒</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="birthday-greeting">
+    <div id="greeting-main">🎂 生日快乐，姐姐！🎂</div>
+    <div id="greeting-sub">愿你的每一天都如星空般璀璨 ✨</div>
+  </div>
+</div>
+
+<!-- Layer 4: Fireworks Canvas -->
+<canvas id="fireworks-canvas"></canvas>
+
+<!-- Layer 5: Barrage -->
+<div id="barrage-container"></div>
+
+
+
+
+
+<!-- NetEase Music Player -->
+<div id="netease-player-wrap">
+  <iframe id="netease-iframe" allow="autoplay" frameborder="no" border="0" marginwidth="0" marginheight="0" width="298" height="52" src="https://music.163.com/outchain/player?type=2&id=1450707819&auto=1&height=32"></iframe>
+</div>
+
+<!-- APOD Info -->
+<div id="apod-info"></div>
+
+<!-- Click Hint -->
+<div id="click-hint">✨ 点击屏幕放烟花 ✨</div>
+
+<!-- Three.js Import Map -->
+<script type="module">
+// Dynamic import with fallback CDN
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (e) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+  } catch (e2) {
+    console.warn('Three.js failed to load, starfield disabled');
+    THREE = null;
+  }
+}
+
+// ===========================
+// DOM REFS
+// ===========================
+const bgLayer = document.getElementById('bg-layer');
+const threeCanvas = document.getElementById('three-canvas');
+const fireworksCanvas = document.getElementById('fireworks-canvas');
+const fwCtx = fireworksCanvas.getContext('2d');
+const barrageContainer = document.getElementById('barrage-container');
+const countdownSection = document.getElementById('countdown-section');
+const countdownEl = document.getElementById('countdown');
+const greetingEl = document.getElementById('birthday-greeting');
+const apodInfo = document.getElementById('apod-info');
+const clickHint = document.getElementById('click-hint');
+
+const cdDays = document.getElementById('cd-days');
+const cdHours = document.getElementById('cd-hours');
+const cdMinutes = document.getElementById('cd-minutes');
+const cdSeconds = document.getElementById('cd-seconds');
+
+// ===========================
+// STATE
+// ===========================
+const BIRTHDAY = new Date(2026, 5, 6, 0, 0, 0); // June 6, 2026 (month is 0-indexed)
+let isBirthday = false; // switched when countdown hits 0 or date is past
+let prevSeconds = -1;
+
+// ===========================
+// 1. NASA APOD BACKGROUND
+// ===========================
+async function loadAPOD() {
+  try {
+    const resp = await fetch('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&date=2026-06-06');
+    if (!resp.ok) throw new Error('API failed');
+    const data = await resp.json();
+    if (data.media_type === 'image' && data.hdurl) {
+      const img = document.createElement('img');
+      img.src = data.hdurl;
+      img.alt = data.title || 'NASA APOD';
+      img.onload = () => {
+        bgLayer.appendChild(img);
+        if (data.title) {
+          apodInfo.innerHTML = `🌌 <strong>${data.title}</strong><br>${data.explanation ? data.explanation.slice(0, 100) + '...' : ''}<br><a href="https://apod.nasa.gov/" target="_blank">NASA Astronomy Picture of the Day</a>`;
+        }
+      };
+      img.onerror = () => applyFallbackBackground();
+    } else {
+      applyFallbackBackground();
+    }
+  } catch (e) {
+    console.log('NASA APOD fallback:', e.message);
+    applyFallbackBackground();
+  }
+}
+
+function applyFallbackBackground() {
+  bgLayer.style.background = `
+    radial-gradient(ellipse at 30% 20%, rgba(50,20,80,0.8) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, rgba(20,30,80,0.8) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(40,10,50,0.6) 0%, transparent 40%),
+    linear-gradient(180deg, #020010 0%, #0a0a2e 40%, #0d0d35 70%, #060620 100%)
+  `;
+  apodInfo.innerHTML = '✨ 星空背景 · 献给最特别的你';
+}
+
+// ===========================
+// 2. THREE.JS STARFIELD
+// ===========================
+let scene, camera, renderer, starsGroup, shootingStars = [];
+let mouseX = 0, mouseY = 0;
+let targetMouseX = 0, targetMouseY = 0;
+
+function initThreeJS() {
+  if (!THREE) return;
+  const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  window.renderer = renderer;
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 30;
+
+  starsGroup = new THREE.Group();
+  scene.add(starsGroup);
+
+  // Main starfield — large sphere of particles
+  createStarLayer(2000, 50, 3.5, 0.8);
+  // Closer, brighter stars
+  createStarLayer(400, 20, 4.5, 1.0);
+  // Distant tiny stars
+  createStarLayer(1000, 70, 2.0, 0.5);
+
+  // Ambient glow particles
+  createGlowParticles(200, 25);
+
+  // Animation loop
+  function animate(time) {
+    requestAnimationFrame(animate);
+
+    // Smooth mouse follow
+    mouseX += (targetMouseX - mouseX) * 0.03;
+    mouseY += (targetMouseY - mouseY) * 0.03;
+
+    // Rotate starfield slowly
+    starsGroup.rotation.y += 0.0003;
+    starsGroup.rotation.x += 0.0001;
+
+    // Camera follows mouse slightly
+    camera.position.x += (mouseX * 2 - camera.position.x) * 0.02;
+    camera.position.y += (-mouseY * 1.5 - camera.position.y) * 0.02;
+    camera.lookAt(0, 0, 0);
+
+    // Update shooting stars via shader uniform
+    if (window.shootingStarUniforms) {
+      window.shootingStarUniforms.uTime.value = time * 0.001;
+    }
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+}
+
+function createStarLayer(count, radius, size, opacity) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    // Random point on a sphere
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = radius * (0.7 + Math.random() * 0.3);
+
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i * 3 + 2] = r * Math.cos(phi);
+
+    // Star colors: white, blue-white, gold-white
+    const colorChoice = Math.random();
+    if (colorChoice < 0.6) {
+      colors[i * 3] = 0.8 + Math.random() * 0.2;
+      colors[i * 3 + 1] = 0.8 + Math.random() * 0.2;
+      colors[i * 3 + 2] = 0.9 + Math.random() * 0.1;
+    } else if (colorChoice < 0.85) {
+      // Gold
+      colors[i * 3] = 1.0;
+      colors[i * 3 + 1] = 0.8 + Math.random() * 0.2;
+      colors[i * 3 + 2] = 0.4 + Math.random() * 0.3;
+    } else {
+      // Blue-white
+      colors[i * 3] = 0.5 + Math.random() * 0.3;
+      colors[i * 3 + 1] = 0.6 + Math.random() * 0.3;
+      colors[i * 3 + 2] = 0.9 + Math.random() * 0.1;
+    }
+
+    sizes[i] = size * (0.3 + Math.random() * 0.7);
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+  const material = new THREE.PointsMaterial({
+    size: 0.08,
+    vertexColors: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+    opacity: opacity,
+    sizeAttenuation: true,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  starsGroup.add(points);
+  return points;
+}
+
+function createGlowParticles(count, radius) {
+  // Create larger glowing orbs scattered in space
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    const r = radius * (0.8 + Math.random() * 0.2);
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i * 3 + 2] = r * Math.cos(phi);
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+  // Use a custom shader for glowing points
+  const vertexShader = `
+    attribute float size;
+    varying vec3 vColor;
+    void main() {
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = size * (200.0 / -mvPosition.z);
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `;
+
+  const fragmentShader = `
+    varying vec3 vColor;
+    void main() {
+      float d = length(gl_PointCoord - 0.5) * 2.0;
+      float alpha = smoothstep(1.0, 0.0, d) * 0.6;
+      if (alpha < 0.01) discard;
+      gl_FragColor = vec4(1.0, 0.85, 0.5, alpha);
+    }
+  `;
+
+  const sizesArr = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    sizesArr[i] = 3 + Math.random() * 8;
+  }
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizesArr, 1));
+
+  const material = new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+
+  const points = new THREE.Points(geometry, material);
+  starsGroup.add(points);
+
+  // Store for animation — glow particles pulse
+  const startPositions = new Float32Array(positions);
+  points.userData = { startPositions, phase: Math.random() * Math.PI * 2 };
+  return points;
+}
+
+// Shooting stars
+function createShootingStarSystem() {
+  if (!THREE || !starsGroup) return;
+  const count = 5;
+  const geometry = new THREE.BufferGeometry();
+  const positionsArr = new Float32Array(count * 2 * 3); // 2 points per trail
+  const alphas = new Float32Array(count);
+
+  // Store metadata for JS-side animation
+  window.shootingStarData = [];
+  for (let i = 0; i < count; i++) {
+    window.shootingStarData.push({
+      active: false,
+      cooldown: Math.random() * 15,
+      life: 0,
+      maxLife: 0.8 + Math.random() * 1.5,
+      startX: 0, startY: 0, startZ: 0,
+      dirX: 0, dirY: 0, dirZ: 0,
+      length: 2 + Math.random() * 4,
+    });
+  }
+
+  // We'll use individual line meshes for shooting stars with proper animation
+  // Simpler approach: animate via JS in the render loop using canvas or line objects
+  createShootingStarMeshes();
+}
+
+function createShootingStarMeshes() {
+  const stars = window.shootingStarData;
+  stars.forEach((star, idx) => {
+    // Create a line geometry
+    const geom = new THREE.BufferGeometry();
+    const pts = new Float32Array([0,0,0, 0,0,-star.length]);
+    geom.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      linewidth: 1,
+    });
+
+    const line = new THREE.Line(geom, mat);
+    line.visible = false;
+    starsGroup.add(line);
+    star.mesh = line;
+    star.material = mat;
+  });
+}
+
+function spawnShootingStar(star) {
+  // Random direction across the view
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 15 + Math.random() * 20;
+  star.startX = Math.cos(angle) * radius;
+  star.startY = (Math.random() - 0.5) * 25;
+  star.startZ = -5 + Math.random() * 10;
+
+  star.dirX = -Math.cos(angle) * (0.8 + Math.random() * 0.4);
+  star.dirY = (Math.random() - 0.5) * 0.6;
+  star.dirZ = (Math.random() - 0.5) * 0.3;
+
+  star.life = 0;
+  star.maxLife = 0.6 + Math.random() * 1.2;
+  star.active = true;
+  star.cooldown = 8 + Math.random() * 25;
+}
+
+function updateShootingStars(delta) {
+  const stars = window.shootingStarData;
+  if (!stars) return;
+
+  stars.forEach(star => {
+    if (star.active) {
+      star.life += delta;
+      const progress = star.life / star.maxLife;
+      if (progress >= 1) {
+        star.active = false;
+        star.mesh.visible = false;
+        star.material.opacity = 0;
+        star.cooldown = 8 + Math.random() * 25;
+        return;
+      }
+
+      const x = star.startX + star.dirX * star.life * 30;
+      const y = star.startY + star.dirY * star.life * 30;
+      const z = star.startZ + star.dirZ * star.life * 30;
+
+      // Update line positions
+      const pts = star.mesh.geometry.attributes.position.array;
+      pts[0] = x;
+      pts[1] = y;
+      pts[2] = z;
+      pts[3] = x - star.dirX * star.length;
+      pts[4] = y - star.dirY * star.length;
+      pts[5] = z - star.dirZ * star.length;
+      star.mesh.geometry.attributes.position.needsUpdate = true;
+
+      // Fade in then out
+      const fade = progress < 0.1 ? progress / 0.1 : (1 - progress) / 0.9;
+      star.material.opacity = fade * 0.9;
+      star.mesh.visible = true;
+    } else {
+      star.cooldown -= delta;
+      if (star.cooldown <= 0) {
+        spawnShootingStar(star);
+      }
+    }
+  });
+}
+
+// ===========================
+// 3. COUNTDOWN
+// ===========================
+function updateCountdown() {
+  const now = new Date();
+  const diff = BIRTHDAY - now;
+
+  if (diff <= 0) {
+    if (!isBirthday) {
+      triggerCelebration();
+    }
+    return;
+  }
+
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+
+  const pad = n => String(n).padStart(2, '0');
+
+  cdDays.textContent = pad(days);
+  cdHours.textContent = pad(hours);
+  cdMinutes.textContent = pad(minutes);
+  cdSeconds.textContent = pad(seconds);
+
+  // Pulse on second change
+  if (seconds !== prevSeconds) {
+    cdSeconds.classList.remove('pulse');
+    void cdSeconds.offsetWidth;
+    cdSeconds.classList.add('pulse');
+    prevSeconds = seconds;
+  }
+}
+
+function triggerCelebration() {
+  isBirthday = true;
+
+  // Hide countdown
+  countdownSection.style.opacity = '0';
+  countdownSection.style.transition = 'opacity 1.5s ease';
+  countdownSection.style.pointerEvents = 'none';
+
+  // Show greeting with dramatic entrance
+  setTimeout(() => {
+    greetingEl.classList.add('show');
+    // Spawn sparkles
+    spawnSparkles(30);
+    // Auto fireworks
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => {
+        const fx = Math.random() * window.innerWidth;
+        const fy = Math.random() * window.innerHeight * 0.6;
+        spawnFirework(fx, fy);
+      }, i * 400);
+    }
+    // Intensify barrage
+    startBarrage(true);
+  }, 800);
+
+  // Hide click hint after celebration starts
+  setTimeout(() => {
+    clickHint.style.opacity = '0';
+    clickHint.style.transition = 'opacity 1s ease';
+  }, 3000);
+}
+
+function spawnSparkles(count) {
+  const emojis = ['✨', '⭐', '💫', '🌟', '💖', '🎂', '🎉', '💝', '🌠'];
+  const container = document.getElementById('main-content');
+
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    el.className = 'sparkle';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = (20 + Math.random() * 60) + '%';
+    el.style.top = (10 + Math.random() * 70) + '%';
+    el.style.setProperty('--dx', (Math.random() - 0.5) * 200 + 'px');
+    el.style.setProperty('--dy', -(50 + Math.random() * 150) + 'px');
+    el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+    el.style.animationDelay = Math.random() * 0.5 + 's';
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+}
+
+// ===========================
+// 4. BARRAGE SYSTEM
+// ===========================
+const BLESSINGS = [
+  '🎂 姐姐生日快乐！',
+  '✨ 愿你的每一天都闪闪发光',
+  '💖 你是世界上最好的姐姐',
+  '🌟 愿你永远年轻美丽',
+  '🎉 生日快乐，万事如意！',
+  '💝 姐姐，感谢你一直以来的照顾',
+  '🌠 愿你许的愿望都实现',
+  '🌸 愿你如花般绽放',
+  '⭐ 姐姐最棒！永远幸福',
+  '🎁 今天你是最美的公主',
+  '💫 愿星光照亮你的前路',
+  '🦋 生日快乐，我的好姐姐',
+  '🌺 愿你笑口常开，心想事成',
+  '💎 你如钻石般闪耀',
+  '🎈 祝姐姐越来越漂亮',
+  '🍀 好运永远伴随你',
+  '🌈 愿你的世界五彩斑斓',
+  '💐 最美的花献给最美的你',
+  '🏆 姐姐天下第一！',
+  '🔥 永远热烈，永远灿烂',
+  '🌙 愿每一个夜晚都有好梦',
+  '☀️ 愿每一个清晨都充满希望',
+  '💗 爱你哟，姐姐~',
+  '🎵 生日快乐歌为你响起',
+  '🍰 今天的蛋糕都是你的！',
+  '💜 全宇宙都在为你庆生',
+  '🎊 愿你每天都像今天一样开心',
+  '🌷 春风十里不如你',
+  '💛 你是我们的小太阳',
+  '🎀 今天你是主角！',
+  '✨ 愿岁月温柔待你',
+  '🍭 生活甜甜，好运连连',
+  '💙 星辰大海皆为你而来',
+  '🌸 温柔的你值得世间所有美好',
+  '🌟 做一个闪闪发光的女孩',
+  '💚 愿你所求皆如愿，所行皆坦途',
+  '🎂 Happy Birthday to 姐姐！',
+  '🌻 愿你永远向阳而生',
+  '🍬 每一天都甜得像糖一样',
+  '💫 愿你的眼睛只看得到笑容',
+  '🎈 愿你一生被爱，一生可爱',
+  '💗 比心~ 姐姐最最好！',
+  '🌙 今晚的月色因你更美',
+  '🍰 生日快乐呀 姐姐大人',
+  '✨ 愿你往后余生，皆是花期',
+  '💎 珍贵的你值得所有美好',
+  '🌸 岁月不败美人',
+  '⭐ 在我心里你永远是No.1',
+  '🍭 愿你童心未泯，快乐常在',
+  '💜 姐姐的笑容是世界上最美的风景',
+  '🎉 今天只为姐姐打Call！',
+  '🌷 祝姐姐所得皆所期',
+  '💖 谢谢你陪我走过每个重要时刻',
+  '🔥 愿你活得热烈自由',
+  '🌈 风雨过后，你依然是彩虹',
+  '☕ 愿你拥有很多个幸福的午后',
+  '📚 愿你有诗有梦有远方',
+  '🍰 姐姐今天不许不开心！',
+  '✨ 你配得上世间所有的美好',
+  '💚 愿你永远被世界温柔以待',
+  '🌸 愿你的笑容永远灿烂如初',
+  '🌟 勇敢的女孩运气不会太差',
+  '💗 今天起天天都是好日子',
+  '🎂 愿你想要的都得到',
+  '🌺 姐姐生日快乐 永远十八岁',
+  '🍀 你是这世间最美好的存在',
+  '💙 愿你心中总有不灭的光',
+  '✨ 青春不老 我们不散',
+  '🎁 你是上天赐给我们最好的礼物',
+  '💛 今天全世界都为你亮灯',
+  '🍭 永远做最甜的自己',
+  '🎈 愿你被世界宠爱一生',
+  '🌙 愿你夜夜好梦 日日好心情',
+  '💎 灵魂有香气的女子就是你',
+  '🌸 愿你一路繁花似锦',
+  '⭐ 愿你以梦为马不负韶华',
+  '🎉 姐姐的生日 就是全家的节日',
+  '💗 想把世界上最好的祝福都给你',
+  '🍰 愿你眼里有光心中有爱',
+  '✨ 你是掉落人间的天使',
+  '🌷 最美的祝福送给最美的姐姐',
+  '💜 愿你被岁月温柔以待',
+  '🔥 愿你如焰火般绚丽',
+  '🌈 你是独一无二的存在',
+  '🎀 致最美的姐姐：生日快乐！',
+  '💝 愿健康和幸福永远伴随你',
+  '🍬 愿你人生处处是惊喜',
+  '🌟 你的光芒无人能及',
+  '💚 姐姐 生日快乐 身体健康',
+  '🌸 愿你出走半生归来仍是少女',
+  '🌙 今晚的星星都为你眨眼',
+  '🎂 愿你人生的每一天都是庆典',
+  '💖 遇见你是我最大的幸运',
+  '✨ 愿你活成自己想要的模样',
+  '🍭 永远十八岁！永远热泪盈眶！',
+  '💛 姐姐赛高！！！',
+  '🎉 Let\'s Party！生日快乐！',
+  '🌻 愿你面向阳光 灿烂生长',
+  '💗 全世界最好的姐姐 没有之一',
+];
+
+let barrageTimers = [];
+let celebrationBarrage = false;
+
+function createBarrageItem() {
+  const el = document.createElement('div');
+  el.className = 'barrage-item';
+  el.textContent = BLESSINGS[Math.floor(Math.random() * BLESSINGS.length)];
+  el.style.top = (3 + Math.random() * 92) + '%';
+  el.style.animationDuration = (6 + Math.random() * 12) + 's';
+  el.style.animationDelay = '0s';
+  el.style.opacity = (0.5 + Math.random() * 0.45);
+
+  // Random warm colors for variety
+  const hue = 20 + Math.random() * 40; // gold-orange range
+  const sat = 60 + Math.random() * 40;
+  const lit = 65 + Math.random() * 25;
+  el.style.color = `hsl(${hue}, ${sat}%, ${lit}%)`;
+  el.style.textShadow = `
+    0 0 8px hsla(${hue}, 80%, 60%, 0.6),
+    0 0 20px hsla(${hue}, 70%, 50%, 0.4),
+    0 0 35px hsla(${hue}, 60%, 45%, 0.3)
+  `;
+
+  el.style.fontSize = (0.75 + Math.random() * 1.8) + 'rem';
+  barrageContainer.appendChild(el);
+
+  el.addEventListener('animationend', () => el.remove());
+}
+
+function startBarrage(intense = false) {
+  celebrationBarrage = intense;
+  clearBarrage();
+
+  const interval = intense ? 400 : 1500;
+  const initialBurst = intense ? 18 : 6;
+
+  for (let i = 0; i < initialBurst; i++) {
+    setTimeout(() => createBarrageItem(), i * 120);
+  }
+
+  const timer = setInterval(() => {
+    createBarrageItem();
+    // Occasionally send multiple at once
+    if (intense && Math.random() < 0.5) {
+      setTimeout(() => createBarrageItem(), Math.random() * 300);
+    }
+    if (intense && Math.random() < 0.2) {
+      setTimeout(() => createBarrageItem(), Math.random() * 500);
+    }
+  }, interval);
+
+  barrageTimers.push(timer);
+}
+
+function clearBarrage() {
+  barrageTimers.forEach(t => clearInterval(t));
+  barrageTimers = [];
+}
+
+// ===========================
+// 5. FIREWORKS SYSTEM
+// ===========================
+let fireworks = [];
+let fireworkParticles = [];
+
+function resizeFireworksCanvas() {
+  fireworksCanvas.width = window.innerWidth;
+  fireworksCanvas.height = window.innerHeight;
+}
+
+function spawnFirework(x, y) {
+  const baseHue = Math.random() * 360;
+  const particleCount = 80 + Math.floor(Math.random() * 100);
+  const particles = [];
+
+  // Create multiple rings of particles for a more dramatic effect
+  const rings = 2 + Math.floor(Math.random() * 2);
+  for (let ring = 0; ring < rings; ring++) {
+    const ringParticles = ring === 0 ? Math.floor(particleCount * 0.6) : Math.floor(particleCount * 0.4);
+    const speed = (2 + ring * 1.5) * (0.8 + Math.random() * 0.4);
+
+    for (let i = 0; i < ringParticles; i++) {
+      const angle = (Math.PI * 2 * i) / ringParticles + (Math.random() - 0.5) * 0.3;
+      const hue = baseHue + (Math.random() - 0.5) * 60;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed * (0.5 + Math.random() * 0.5),
+        vy: Math.sin(angle) * speed * (0.5 + Math.random() * 0.5),
+        life: 1.0,
+        decay: 0.008 + Math.random() * 0.015,
+        color: `hsl(${hue}, 90%, ${55 + Math.random() * 30}%)`,
+        size: 1.5 + Math.random() * 2.5,
+        trail: [],
+      });
+    }
+  }
+
+  // Central bright flash particles
+  for (let i = 0; i < 20; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.3 + Math.random() * 1;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 0.5,
+      decay: 0.03 + Math.random() * 0.04,
+      color: '#ffffff',
+      size: 2 + Math.random() * 3,
+      trail: [],
+    });
+  }
+
+  fireworks.push(...particles);
+}
+
+function updateFireworks() {
+  fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const p = fireworks[i];
+
+    // Update position
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.04; // gravity
+    p.vx *= 0.99; // air resistance
+    p.vy *= 0.99;
+
+    // Store trail
+    p.trail.push({ x: p.x, y: p.y, life: p.life });
+    if (p.trail.length > 8) p.trail.shift();
+
+    // Draw trail
+    for (let t = 0; t < p.trail.length; t++) {
+      const trailAlpha = (t / p.trail.length) * p.life * 0.5;
+      fwCtx.beginPath();
+      fwCtx.arc(p.trail[t].x, p.trail[t].y, p.size * 0.6, 0, Math.PI * 2);
+      fwCtx.fillStyle = p.color.replace(')', `, ${trailAlpha})`).replace('hsl', 'hsla');
+      fwCtx.fill();
+    }
+
+    // Draw particle
+    fwCtx.beginPath();
+    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fwCtx.fillStyle = p.color;
+    fwCtx.shadowColor = p.color;
+    fwCtx.shadowBlur = p.size * 3;
+    fwCtx.fill();
+    fwCtx.shadowBlur = 0;
+
+    // Decay
+    p.life -= p.decay;
+    if (p.life <= 0) {
+      fireworks.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(updateFireworks);
+}
+
+// ===========================
+// 7. EVENT HANDLERS
+// ===========================
+function handleClick(e) {
+  spawnFirework(e.clientX, e.clientY);
+}
+
+function handleTouch(e) {
+  const touch = e.touches[0] || e.changedTouches[0];
+  if (touch) {
+    spawnFirework(touch.clientX, touch.clientY);
+  }
+}
+
+function handleMouseMove(e) {
+  targetMouseX = (e.clientX / window.innerWidth) * 2 - 1;
+  targetMouseY = (e.clientY / window.innerHeight) * 2 - 1;
+}
+
+function handleResize() {
+  resizeFireworksCanvas();
+  if (window.renderer) {
+    window.renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+}
+
+// ===========================
+// 8. INITIALIZATION
+// ===========================
+function init() {
+  // Always celebration mode — no countdown
+  isBirthday = true;
+  countdownSection.style.display = 'none';
+  greetingEl.classList.add('show');
+  spawnSparkles(20);
+  startBarrage(true);
+  clickHint.textContent = '🎂 生日快乐！点击屏幕放烟花 🎂';
+
+  // Auto fireworks on load
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => {
+      spawnFirework(
+        Math.random() * window.innerWidth,
+        Math.random() * window.innerHeight * 0.5
+      );
+    }, 300 + i * 500);
+  }
+
+  // Initialize subsystems
+  loadAPOD();
+  initThreeJS();
+  createShootingStarSystem();
+  resizeFireworksCanvas();
+
+  // Start animation loops
+  updateFireworks();
+
+  // Separate loop for shooting stars (needs delta time)
+  let lastTime = performance.now();
+  function shootingStarLoop(time) {
+    const delta = (time - lastTime) / 1000;
+    lastTime = time;
+    updateShootingStars(Math.min(delta, 0.1));
+    requestAnimationFrame(shootingStarLoop);
+  }
+  requestAnimationFrame(shootingStarLoop);
+
+  // Fireworks on click
+  document.addEventListener('click', handleClick);
+
+  // Event listeners
+  document.addEventListener('touchstart', handleTouch, { passive: true });
+  document.addEventListener('mousemove', handleMouseMove);
+  window.addEventListener('resize', handleResize);
+
+  // Kickstart NetEase iframe autoplay on first user interaction
+  const neteaseIframe = document.getElementById('netease-iframe');
+  if (neteaseIframe) {
+    function kickstartAutoplay() {
+      const src = neteaseIframe.src;
+      neteaseIframe.src = '';
+      requestAnimationFrame(() => { neteaseIframe.src = src; });
+    }
+    document.addEventListener('click', kickstartAutoplay, { once: true });
+    document.addEventListener('touchstart', kickstartAutoplay, { once: true });
+  }
+
+  // Fade out hint after 15 seconds
+  setTimeout(() => {
+    clickHint.style.opacity = '0';
+    clickHint.style.transition = 'opacity 2s ease';
+  }, 15000);
+}
+
+// Start everything
+init();
+
+console.log(`
+  🌌 ✨ 🎂  姐姐，生日快乐！ 🎂 ✨ 🌌
+
+  愿星光照亮你的每一天
+  愿幸福永远伴随你左右
+
+  — 来自全宇宙的祝福 🌠
+`);
+</script>
+</body>
+</html>
